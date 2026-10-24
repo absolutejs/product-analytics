@@ -5,6 +5,16 @@
 		{
 			"changes": [
 				{
+					"kind": "fixed",
+					"summary": "Stop engagement collection after authorization rejection until the host starts a fresh authenticated collector."
+				}
+			],
+			"date": "2026-10-24",
+			"version": "0.6.3"
+		},
+		{
+			"changes": [
+				{
 					"kind": "changed",
 					"summary": "First public npm release. The license now names this package and its repository, and the change date is October 2, 2030."
 				}

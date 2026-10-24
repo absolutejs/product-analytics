@@ -67,6 +67,9 @@ export const startProductAnalytics = (
       .then(async (response) => {
         if (!response.ok) {
           delivery.failed += 1;
+          // A fresh authenticated collector must be started by the host after
+          // sign-in. Retrying this session cannot repair its authorization.
+          if (response.status === 401 || response.status === 403) stop();
           return;
         }
         const result = await response.json().catch(() => null);
@@ -134,8 +137,8 @@ export const startProductAnalytics = (
   window.addEventListener("absolute:product-navigation", flush);
   document.addEventListener("visibilitychange", visibility);
   const timer = window.setInterval(flush, HEARTBEAT_MS);
-  tick(true);
-  return () => {
+  const stop = () => {
+    if (stopped) return;
     stopped = true;
     clearInterval(timer);
     for (const event of events) window.removeEventListener(event, interaction);
@@ -150,6 +153,8 @@ export const startProductAnalytics = (
       /* Optional. */
     }
   };
+  tick(true);
+  return stop;
 };
 
 export { startWorkflowTracking } from './workflows';

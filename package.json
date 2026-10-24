@@ -1,6 +1,6 @@
 {
   "name": "@absolutejs/product-analytics",
-  "version": "0.6.2",
+  "version": "0.6.3",
   "description": "Consent-aware first-party product engagement collection and session contracts.",
   "type": "module",
   "license": "BUSL-1.1",
