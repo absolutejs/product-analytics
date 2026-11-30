@@ -1,6 +1,6 @@
 {
   "name": "@absolutejs/product-analytics",
-  "version": "0.6.3",
+  "version": "0.6.4",
   "description": "Consent-aware first-party product engagement collection and session contracts.",
   "type": "module",
   "license": "BUSL-1.1",
@@ -26,7 +26,7 @@
     "build": "bun build src/index.ts src/client.ts --outdir dist --target browser && tsc -p tsconfig.json",
     "test": "bun test",
     "typecheck": "tsc --noEmit --emitDeclarationOnly false",
-    "test:browser": "node tests/browser.cjs",
+    "test:browser": "node tests/browser.cjs && node tests/authorization-browser.cjs && node tests/inflight-browser.cjs",
     "package": "bun scripts/package.ts",
     "check:package": "bun run typecheck && bun test && bun run build && absolute-changelog check",
     "prepublishOnly": "bun run check:package"

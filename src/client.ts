@@ -48,37 +48,65 @@ export const startProductAnalytics = (
     attempted: 0,
     failed: 0,
   };
+  // Serialize requests and coalesce cumulative updates for the same snapshot.
+  // Distinct page snapshots stay queued: switching pages must not erase evidence.
+  const pending = new Map<string, EngagementSnapshot>();
+  let inFlight = "";
+  let retryAfter = 0;
+  const REQUEST_TIMEOUT_MS = 10000;
+  const signatureOf = (value: EngagementSnapshot) => `${value.id}:${value.activeMs}`;
+  const drain = () => {
+    if (stopped || inFlight || Date.now() < retryAfter) return;
+    const next = pending.values().next().value;
+    if (!next) return;
+    pending.delete(next.id);
+    const signature = signatureOf(next);
+    if (signature === acknowledged) {
+      drain();
+      return;
+    }
+    inFlight = signature;
+    delivery.attempted += 1;
+    void (async () => {
+      let accepted = false;
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+      try {
+        const response = await fetch(options.endpoint, {
+          method: "POST",
+          signal: controller.signal,
+          credentials: "same-origin",
+          keepalive: true,
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ ...next, consent: true, version: 1, delivery: { ...delivery } }),
+        });
+        if (!response.ok) {
+          if (response.status === 401 || response.status === 403) stop();
+        } else {
+          const result = await response.json().catch(() => null);
+          accepted = result?.accepted !== false;
+        }
+      } catch {
+        // Keep the snapshot for the next heartbeat, never an immediate retry loop.
+      } finally {
+        clearTimeout(timeout);
+        inFlight = "";
+        if (accepted) acknowledged = signature;
+        else {
+          delivery.failed += 1;
+          retryAfter = Date.now() + HEARTBEAT_MS;
+        }
+        if (!accepted && !stopped && !pending.has(next.id)) pending.set(next.id, next);
+        if (accepted && !stopped) drain();
+      }
+    })();
+  };
   const transmit = () => {
     if (!snapshot || stopped) return;
-    const signature = `${snapshot.id}:${snapshot.activeMs}:${delivery.failed}`;
-    if (signature === acknowledged) return;
-    delivery.attempted += 1;
-    void fetch(options.endpoint, {
-      method: "POST",
-      credentials: "same-origin",
-      keepalive: true,
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        ...snapshot,
-        consent: true, version: 1,
-        delivery: { ...delivery },
-      }),
-    })
-      .then(async (response) => {
-        if (!response.ok) {
-          delivery.failed += 1;
-          // A fresh authenticated collector must be started by the host after
-          // sign-in. Retrying this session cannot repair its authorization.
-          if (response.status === 401 || response.status === 403) stop();
-          return;
-        }
-        const result = await response.json().catch(() => null);
-        if (result?.accepted === false) delivery.failed += 1;
-        else acknowledged = signature;
-      })
-      .catch(() => {
-        delivery.failed += 1;
-      });
+    const signature = signatureOf(snapshot);
+    if (signature !== acknowledged && signature !== inFlight)
+      pending.set(snapshot.id, { ...snapshot });
+    drain();
   };
   const tick = (send = false, activate = false) => {
     const now = Date.now();
@@ -86,7 +114,7 @@ export const startProductAnalytics = (
     const area = options.getArea();
     const today = new Date(now).toISOString().slice(0, 10);
     if (snapshot) snapshot.activeMs += activeMs;
-    if (area && focused && (activeMs > 0 || !snapshot || activate)) {
+    if (area && focused && (activeMs > 0 || !snapshot || activate || path !== location.pathname || today !== day)) {
       const next = resolveVisitSession(session, now, () => crypto.randomUUID());
       const newPage = path !== location.pathname;
       if (!snapshot || next.id !== session?.id || newPage || today !== day) {
@@ -140,6 +168,7 @@ export const startProductAnalytics = (
   const stop = () => {
     if (stopped) return;
     stopped = true;
+    pending.clear();
     clearInterval(timer);
     for (const event of events) window.removeEventListener(event, interaction);
     window.removeEventListener("focus", visibility);

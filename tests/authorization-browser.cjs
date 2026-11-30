@@ -53,7 +53,8 @@ const assert = require('node:assert/strict');
     await page.waitForTimeout(100);
     status = 200;
     await pulse();
-    assert(calls >= before + 2, 'Temporary failures must remain recoverable');
+    await pulse();
+    assert(calls >= before + 2, 'Temporary failures must recover after the bounded retry delay');
     await page.evaluate(() => window.stop());
     console.log('PASS: 401/403 stop heartbeat and event retries; fresh sign-in resumes; 503 recovers');
   } finally {
