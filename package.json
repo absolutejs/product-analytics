@@ -46,7 +46,7 @@
     "access": "public"
   },
   "devDependencies": {
-    "@absolutejs/changelog": "^0.6.0",
+    "@absolutejs/changelog": "^0.10.3",
     "@playwright/test": "1.60.0",
     "@types/bun": "1.3.11",
     "typescript": "5.9.3"
