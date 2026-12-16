@@ -1,0 +1,23 @@
+{
+  "contract": 2,
+  "identity": {
+    "name": "@absolutejs/product-analytics",
+    "category": "analytics",
+    "tagline": "Record first-party product engagement with consent",
+    "description": "Consent-aware first-party product engagement collection and session contracts.",
+    "docsUrl": "https://github.com/absolutejs/product-analytics"
+  },
+  "discovery": {
+    "intents": ["record first-party product engagement with consent"],
+    "keywords": ["analytics", "product"]
+  },
+  "integration": {
+    "mode": "code-first",
+    "description": "Import @absolutejs/product-analytics in application code. Additional entry points include ./client."
+  },
+  "settings": {
+    "type": "object",
+    "properties": {}
+  },
+  "wiring": []
+}

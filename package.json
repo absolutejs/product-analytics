@@ -1,6 +1,6 @@
 {
   "name": "@absolutejs/product-analytics",
-  "version": "0.6.5",
+  "version": "0.6.6",
   "description": "Consent-aware first-party product engagement collection and session contracts.",
   "type": "module",
   "license": "BUSL-1.1",
@@ -12,7 +12,13 @@
     "./client": {
       "types": "./dist/client.d.ts",
       "default": "./dist/client.js"
-    }
+    },
+    "./manifest": {
+      "types": "./manifest.d.mts",
+      "import": "./manifest.mjs",
+      "default": "./manifest.mjs"
+    },
+    "./manifest.json": "./manifest.json"
   },
   "files": [
     "CHANGELOG.md",
@@ -20,7 +26,10 @@
     "README.md",
     "changelog.json",
     "dist",
-    "src"
+    "src",
+    "manifest.json",
+    "manifest.mjs",
+    "manifest.d.mts"
   ],
   "scripts": {
     "build": "bun build src/index.ts src/client.ts --outdir dist --target browser && tsc -p tsconfig.json",
@@ -45,5 +54,8 @@
   "repository": {
     "type": "git",
     "url": "https://github.com/absolutejs/product-analytics.git"
+  },
+  "absolutejs": {
+    "manifestContract": 2
   }
 }
