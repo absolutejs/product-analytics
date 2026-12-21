@@ -3,11 +3,11 @@
 First-party browser engagement collection. This package is separate from `@absolutejs/analytics`, whose aggregate contracts intentionally exclude identities. Hosts own authenticated ingestion, database storage, authorization, retention and erasure.
 
 ```ts
-import { startProductAnalytics } from '@absolutejs/product-analytics/client';
+import { startProductAnalytics } from "@absolutejs/product-analytics/client";
 const stop = startProductAnalytics({
   identity: account.id,
-  endpoint: '/product-analytics/engagement',
-  getArea: () => 'dashboard', // use an allowlist, not raw URLs
+  endpoint: "/product-analytics/engagement",
+  getArea: () => "dashboard", // use an allowlist, not raw URLs
 });
 // Start only after analytics consent. Stop on revocation or identity changes.
 stop();
@@ -33,9 +33,32 @@ Version 0.5 adds `defineTrackingCatalog`, `validateTrackingEvent`, and `tracking
 
 Version 0.6 adds `experimentVariant`, `conversionInterval`, and `experimentEvidence`. SHA-256 assignment is stable for an experiment/account pair and divides accounts 50/50. Wilson 95% conversion intervals, minimum mature samples of 100 per arm, and a 1% chi-squared allocation imbalance check provide conservative descriptive evidence. These are not sequential testing or sample-size planning. Hosts must freeze definitions, predeclare duration and outcome windows, record actual exposure, assess guardrails, exclude unfinished windows, and require human interpretation. The package neither publishes variants nor enrolls users. Dealroom's opt-in integration uses in-app help cards and never sends email or push.
 
-
 ## Development and releases
 
 Run `bun install --frozen-lockfile`, `bun run typecheck`, `bun test`, `bun run build`, and `bun run test:browser` (install Chromium with `bunx playwright install chromium` first). `bun run package` writes the distributable archive and its SHA-256 checksum to `artifacts/`.
 
 Install from npm with `bun add @absolutejs/product-analytics`. To release, add entries with `bunx absolute-changelog add`, run `bunx absolute-changelog release`, commit and push to main, then `bun publish`. `prepublishOnly` runs the typecheck, tests, build and changelog check, so a release cannot skip them.
+
+## Health checks
+
+`@absolutejs/product-analytics/health` gives checks for `@absolutejs/health`
+(an optional peer). The browser client is best effort and reports nothing
+when it fails, so these judge what reaches the server:
+
+```ts
+import { createProductAnalyticsHealthChecks } from "@absolutejs/product-analytics/health";
+
+createProductAnalyticsHealthChecks({
+  lastReceivedAt: () => newestSnapshotTime(), // product_analytics_tracking
+  staleAfterMs: 6 * 60 * 60_000,
+  signals: () => readTrackingEvidence(), // product_analytics_signals
+});
+```
+
+| Check                        | Fails when                                                                                                                                        |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `product_analytics_tracking` | No tracking has arrived for `staleAfterMs` (default 24 h) while `expected()` says it should, judged with `trackingCoverage`.                      |
+| `product_analytics_signals`  | `trackingSignals` finds consenting sign-ins with no activity, or the clients' delivery failure share is too high. A missing expected event warns. |
+
+Both are team checks. A reader that throws warns. Options: `startedAt`,
+`expected`, `group`, `describe`, `now`.
